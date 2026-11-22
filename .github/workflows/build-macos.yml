@@ -1,0 +1,49 @@
+name: Build D-STUDIO LICENSE for macOS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: Intel-x86_64
+          - runner: macos-15
+            arch: Apple-Silicon-arm64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: D-STUDIO-LICENSE-macOS
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller
+
+      - name: Build macOS app
+        run: |
+          pyinstaller --noconfirm --clean --windowed \
+            --name "D-STUDIO LICENSE" \
+            license_tool_mac.py
+
+      - name: Package app
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent "D-STUDIO LICENSE.app" \
+            "D-STUDIO-LICENSE-${{ matrix.arch }}.zip"
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: D-STUDIO-LICENSE-${{ matrix.arch }}
+          path: D-STUDIO-LICENSE-macOS/dist/D-STUDIO-LICENSE-${{ matrix.arch }}.zip
