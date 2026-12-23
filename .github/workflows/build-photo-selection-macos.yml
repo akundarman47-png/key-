@@ -5,7 +5,16 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: Intel-x86_64
+          - runner: macos-15
+            arch: Apple-Silicon-arm64
+
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - name: Ambil source code
@@ -19,19 +28,29 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install customtkinter pyinstaller
+          python -m pip install customtkinter pyinstaller cryptography
 
       - name: Build aplikasi macOS
         working-directory: D-STUDIO-PHOTO-SELECTION-macOS
         run: |
           pyinstaller --noconfirm --clean --windowed --onedir \
             --name "D-STUDIO PHOTO SELECTION" \
+            --icon "D-STUDIO-PHOTO-SELECTION.icns" \
             --collect-all customtkinter \
             --hidden-import dstudio_licensing \
             D-STUDIO-PHOTO-SELECTION.py
 
+      - name: Paketkan aplikasi
+        working-directory: D-STUDIO-PHOTO-SELECTION-macOS
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent \
+            "D-STUDIO PHOTO SELECTION.app" \
+            "D-STUDIO-PHOTO-SELECTION-${{ matrix.arch }}.zip"
+
       - name: Simpan hasil build
         uses: actions/upload-artifact@v4
         with:
-          name: D-STUDIO-PHOTO-SELECTION-macOS
-          path: D-STUDIO-PHOTO-SELECTION-macOS/dist/
+          name: D-STUDIO-PHOTO-SELECTION-${{ matrix.arch }}
+          path: D-STUDIO-PHOTO-SELECTION-macOS/dist/D-STUDIO-PHOTO-SELECTION-${{ matrix.arch }}.zip
+          if-no-files-found: error
