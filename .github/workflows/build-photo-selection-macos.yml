@@ -1,0 +1,37 @@
+name: Build D-STUDIO PHOTO SELECTION macOS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Ambil source code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install customtkinter pyinstaller
+
+      - name: Build aplikasi macOS
+        working-directory: D-STUDIO-PHOTO-SELECTION-macOS
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onedir \
+            --name "D-STUDIO PHOTO SELECTION" \
+            --collect-all customtkinter \
+            --hidden-import dstudio_licensing \
+            D-STUDIO-PHOTO-SELECTION.py
+
+      - name: Simpan hasil build
+        uses: actions/upload-artifact@v4
+        with:
+          name: D-STUDIO-PHOTO-SELECTION-macOS
+          path: D-STUDIO-PHOTO-SELECTION-macOS/dist/
