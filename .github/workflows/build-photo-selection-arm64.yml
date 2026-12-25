@@ -1,0 +1,56 @@
+name: Build D-STUDIO PHOTO SELECTION macOS ARM64
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Ambil source code
+        uses: actions/checkout@v4
+
+      - name: Pastikan runner Apple Silicon
+        run: |
+          test "$(uname -m)" = "arm64"
+          uname -m
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install customtkinter==5.2.2 pyinstaller==6.11.1 cryptography==41.0.7
+
+      - name: Build aplikasi macOS ARM64
+        working-directory: D-STUDIO-PHOTO-SELECTION-macOS
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onedir \
+            --name "D-STUDIO PHOTO SELECTION" \
+            --icon "D-STUDIO-PHOTO-SELECTION.icns" \
+            --collect-all customtkinter \
+            --hidden-import dstudio_licensing \
+            D-STUDIO-PHOTO-SELECTION.py
+
+      - name: Buat file DMG
+        working-directory: D-STUDIO-PHOTO-SELECTION-macOS
+        run: |
+          mkdir -p dmg-staging
+          cp -R "dist/D-STUDIO PHOTO SELECTION.app" "dmg-staging/"
+          ln -s /Applications "dmg-staging/Applications"
+          hdiutil create \
+            -volname "D-STUDIO PHOTO SELECTION" \
+            -srcfolder "dmg-staging" \
+            -ov -format UDZO \
+            "D-STUDIO-PHOTO-SELECTION-macOS-ARM64.dmg"
+
+      - name: Simpan hasil build
+        uses: actions/upload-artifact@v4
+        with:
+          name: D-STUDIO-PHOTO-SELECTION-macOS-ARM64
+          path: D-STUDIO-PHOTO-SELECTION-macOS/D-STUDIO-PHOTO-SELECTION-macOS-ARM64.dmg
+          if-no-files-found: error
