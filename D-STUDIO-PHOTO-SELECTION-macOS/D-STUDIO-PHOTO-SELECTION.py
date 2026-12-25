@@ -244,7 +244,11 @@ class App(ctk.CTk):
         self.source_folder = filedialog.askdirectory()
 
     def choose_target(self):
-        self.target_folder = filedialog.askdirectory()
+        # Buka dialog Folder Tujuan di lokasi Folder Sumber yang sudah dipilih.
+        options = {}
+        if self.source_folder and os.path.isdir(self.source_folder):
+            options["initialdir"] = self.source_folder
+        self.target_folder = filedialog.askdirectory(**options)
 
     # ================== SCAN ==================
     # ================== SCAN ==================
